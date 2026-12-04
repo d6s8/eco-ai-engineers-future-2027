@@ -17,6 +17,8 @@ import * as maplibregl from "https://unpkg.com/maplibre-gl@6.17.0/dist/maplibre-
   }
 
   const numberFormat = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
+  const selectionColor = "#e9ab3e";
+  panel.style.setProperty("--map-selection-color", selectionColor);
   const map = new maplibregl.Map({
     container: mapElement,
     center: [10, 30],
@@ -223,12 +225,18 @@ import * as maplibregl from "https://unpkg.com/maplibre-gl@6.17.0/dist/maplibre-
       `<div><dt>Координаты</dt><dd>${escapeHtml(feature.geometry.coordinates[1].toFixed(4))}, ${escapeHtml(feature.geometry.coordinates[0].toFixed(4))}</dd></div>` +
       (context.research?.precision ? `<div><dt>Точность точки</dt><dd>${escapeHtml(context.research.precision)}</dd></div>` : "") + "</dl>" +
       catalogLink + `<h4>Источники</h4><ul class="source-list">${formatSources(context)}</ul>`;
+    panel.scrollTop = 0;
   }
 
   function mapFeature(feature, index, selected = false) {
     const copy = structuredClone(feature);
     copy.id = featureId(feature, index);
-    copy.properties = { ...(copy.properties || {}), _hasMetrics: getMetrics(getContext(feature)).length > 0, _selected: selected };
+    copy.properties = {
+      ...(copy.properties || {}),
+      _selectionId: copy.id,
+      _hasMetrics: getMetrics(getContext(feature)).length > 0,
+      _selected: selected
+    };
     return copy;
   }
 
@@ -252,16 +260,43 @@ import * as maplibregl from "https://unpkg.com/maplibre-gl@6.17.0/dist/maplibre-
         "circle-radius": ["interpolate", ["linear"], ["zoom"], 1, 3.2, 4, 5, 7, 7, 12, 9],
         "circle-color": ["case", ["get", "_hasMetrics"], "#f28a32", "#2385a8"],
         "circle-opacity": 0.9,
-        "circle-stroke-color": ["case", ["get", "_selected"], "#ffffff", "#dce6eb"],
-        "circle-stroke-width": ["case", ["get", "_selected"], 2.8, 0.8]
+        "circle-stroke-color": "#dce6eb",
+        "circle-stroke-width": 0.8
       }
     });
-    map.on("click", "datacenter-points", (event) => {
-      const clicked = event.features?.[0];
+    map.addLayer({
+      id: "datacenter-selection",
+      type: "circle",
+      source: "datacenters",
+      filter: ["==", ["get", "_selected"], true],
+      paint: {
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 1, 7, 4, 9, 7, 11, 12, 13],
+        "circle-color": "transparent",
+        "circle-stroke-color": selectionColor,
+        "circle-stroke-width": 3
+      }
+    });
+    map.on("click", (event) => {
+      const { point, originalEvent } = event;
+      const options = { layers: ["datacenter-points"] };
+      let [clicked] = map.queryRenderedFeatures(point, options);
+      const touchInput = originalEvent.pointerType
+        ? originalEvent.pointerType === "touch"
+        : (originalEvent.sourceCapabilities?.firesTouchEvents ?? window.matchMedia("(any-pointer: coarse)").matches);
+      if (!clicked && touchInput) {
+        const { x, y } = point;
+        const padding = 12;
+        [clicked] = map.queryRenderedFeatures(
+          [[x - padding, y - padding], [x + padding, y + padding]],
+          options
+        );
+      }
       if (!clicked) return;
-      const index = visibleFeatures.findIndex((feature, i) => featureId(feature, i) === clicked.id);
+      const id = clicked.properties._selectionId;
+      if (id === selectedId) return;
+      const index = visibleFeatures.findIndex((feature, i) => featureId(feature, i) === id);
       if (index < 0) return;
-      selectedId = clicked.id;
+      selectedId = id;
       renderPanel(visibleFeatures[index]);
       syncMapData();
     });

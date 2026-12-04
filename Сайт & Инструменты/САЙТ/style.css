@@ -1255,6 +1255,15 @@ a {
   overflow-wrap: break-word;
 }
 
+.geo-panel h3::before {
+  content: "";
+  display: inline-block;
+  width: 0.62em;
+  height: 0.62em;
+  margin-right: 0.4em;
+  border: 0.12em solid var(--map-selection-color);
+  border-radius: 50%;
+}
 
 .geo-panel h4 {
   margin: 26px 0 10px;
@@ -2650,6 +2659,7 @@ body {
 }
 
 .impact-card p { margin: 0; }
+.impact-card p + p { margin-top: 12px; }
 
 .impact-note,
 .impact-solutions {
@@ -2660,15 +2670,48 @@ body {
 }
 
 .impact-note p:last-child { margin-bottom: 0; }
+
+.impact-note[id] { scroll-margin-top: 100px; }
+
+.emissions-comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.emissions-comparison > div {
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--map-active);
+}
+
+.emissions-comparison dt { color: var(--muted); }
+
+.emissions-comparison dd {
+  margin: 2px 0 0;
+  font-size: clamp(24px, 3vw, 36px);
+  font-weight: 750;
+  line-height: 1.2;
+}
 .impact-solutions ul { margin: 12px 0 0; padding-left: 22px; }
 .impact-solutions li + li { margin-top: 6px; }
 .source-note { margin-top: 22px; font-size: 12px; }
+
+.resident-guide {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  column-gap: 32px;
+  margin-top: 30px;
+}
 
 .resident-steps {
   counter-reset: resident-step;
   display: grid;
   gap: 0;
-  margin: 36px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -2694,7 +2737,18 @@ body {
 .resident-steps p { margin: 0; }
 .resident-caveat { margin-top: 20px; font-size: 13px; }
 
+.resident-letter {
+  margin-top: 0;
+  border-radius: 12px;
+}
+
 @media (max-width: 900px) {
-  .impact-grid { grid-template-columns: 1fr; }
+  .impact-grid,
+  .resident-guide { grid-template-columns: 1fr; }
+  .resident-guide { row-gap: 18px; }
   .resident-steps li { grid-template-columns: 34px minmax(0, 1fr); column-gap: 12px; }
+}
+
+@media (max-width: 600px) {
+  .emissions-comparison { grid-template-columns: 1fr; }
 }
